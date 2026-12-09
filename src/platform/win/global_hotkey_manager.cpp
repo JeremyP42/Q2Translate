@@ -86,6 +86,9 @@ void GlobalHotkeyManager::reload()
     unregisterAll();
     m_enabled = !m_settings
         || m_settings->boolValue(QStringLiteral("HotKeys.EnableHotKeys"), true);
+    m_doubleCtrlIntervalMs = qBound(
+        30, m_settings ? m_settings->intValue(
+            QStringLiteral("HotKeys.DoubleCtrlIntervalMs"), 100) : 100, 1000);
     if (m_enabled)
         registerHotkeys();
     updateMouseMode();
@@ -240,7 +243,7 @@ LRESULT CALLBACK GlobalHotkeyManager::keyboardProc(int code, WPARAM wParam, LPAR
                     const quint64 now = GetTickCount64();
                     if (instance->m_lastCtrlRelease > 0
                         && now >= instance->m_lastCtrlRelease
-                        && now - instance->m_lastCtrlRelease <= 650) {
+                        && now - instance->m_lastCtrlRelease <= quint64(instance->m_doubleCtrlIntervalMs)) {
                         instance->m_pendingDouble = true;
                     }
                 }

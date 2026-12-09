@@ -115,8 +115,6 @@ ScreenCaptureWindow::ScreenCaptureWindow(AppContext* context, QWidget* parent)
     toolbarLayout->addWidget(m_saveButton);
 
     toolbarLayout->addWidget(new QLabel(QStringLiteral("|"), m_toolbar));
-    m_sizeLabel = new QLabel(QStringLiteral("0 × 0"), m_toolbar);
-    toolbarLayout->addWidget(m_sizeLabel);
     m_status = new QLabel(QStringLiteral("Выделите область"), m_toolbar);
     toolbarLayout->addWidget(m_status);
 
@@ -299,14 +297,6 @@ void ScreenCaptureWindow::paintEvent(QPaintEvent*)
         painter.drawPixmap(selection, m_screenshot, sourceRect);
         painter.setPen(QPen(QColor(77, 163, 255), 2));
         painter.drawRect(selection.adjusted(0, 0, -1, -1));
-        painter.setPen(QColor(255, 255, 255));
-        painter.setBrush(QColor(27, 33, 41, 210));
-        const QString sizeText = QStringLiteral("%1 × %2")
-                                     .arg(selection.width())
-                                     .arg(selection.height());
-        const QRect labelRect(selection.left() + 6, selection.top() + 6, 88, 22);
-        painter.drawRoundedRect(labelRect, 4, 4);
-        painter.drawText(labelRect, Qt::AlignCenter, sizeText);
     }
 }
 
@@ -421,8 +411,6 @@ void ScreenCaptureWindow::updateToolbar()
 void ScreenCaptureWindow::updateStatus()
 {
     const QRect selection = normalizedSelection();
-    if (m_sizeLabel)
-        m_sizeLabel->setText(QStringLiteral("%1 × %2").arg(selection.width()).arg(selection.height()));
     updateToolbar();
     update();
 }

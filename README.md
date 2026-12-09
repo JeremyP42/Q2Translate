@@ -135,6 +135,8 @@ Full UI reference: [Interface documentation](docs/INTERFACE.md).
 | Replace the selection with its translation | `Ctrl+Shift+Q` |
 | Listen, dictionary, history, document, clipboard translation, focus fields | Unassigned — set in **Settings → Hotkeys** |
 
+Double-Ctrl timing is configurable in **Settings → Hotkeys**: the interval between taps is 30–1000 ms, default **100 ms**.
+
 Modifiers appear in the cell as you press them; the binding is saved only after a final non-modifier key. A combination made only of Ctrl/Shift/Alt is discarded.
 
 Duplicate shortcuts are checked separately for in-app and global bindings when you press **OK** or **Save**; the settings window stays open if a duplicate is found.
@@ -177,7 +179,7 @@ An update is the same archive unpacked over the old folder: the executable and `
 
 Every release is built as two portable archives from the same sources and with the same version:
 
-| Build | Archive | Size (2.8.18) | What is inside |
+| Build | Archive | Size (2.8.21) | What is inside |
 |---|---|---:|---|
 | **Full** | `Q2TranslatePortable_full_v<version>.zip` | ~172 MB | Tesseract, PaddleOCR (local, ONNX Runtime + PP-OCRv5 models) and the Nuspell connector are bundled. All OCR engines and all spelling backends work offline. |
 | **Small** | `Q2TranslatePortable_small_v<version>.zip` | ~47 MB | The Tesseract, PaddleOCR and Nuspell connector directories, engines and models are removed. OCR defaults to the built-in Windows OCR; spell checking defaults to Hunspell. |

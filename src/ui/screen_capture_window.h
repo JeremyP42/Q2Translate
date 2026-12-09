@@ -58,7 +58,6 @@ private:
     QWidget* m_toolbar = nullptr;
     QComboBox* m_provider = nullptr;
     QComboBox* m_language = nullptr;
-    QLabel* m_sizeLabel = nullptr;
     QLabel* m_status = nullptr;
     QPushButton* m_recognizeButton = nullptr;
     QPushButton* m_translateButton = nullptr;

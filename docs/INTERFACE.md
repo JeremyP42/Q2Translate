@@ -40,6 +40,7 @@ Settings are organised as a left navigation list. Changes are written to `Data/s
 | **Behavior** | Instant translation, line-break removal and spell checking stacked in one column, additional call (back translation, summarization, paraphrase), additional output type and source, always detect language, clear on drag-and-drop. |
 | **Languages** | Automatic language detection mode, default and pinned languages, translation rules (English→Russian, Russian→English, Auto→Russian), speech recognition language. |
 | **Hotkeys** | Global and internal hotkey profiles, OCR, quick translation, duplicate protection. |
+| Double Ctrl interval | Maximum delay between two Ctrl presses; 30–1000 ms, default 100 ms, next to the double-Ctrl switch. |
 | **Connectors** | Installed connectors, enable/disable, connector card, settings, model refresh. |
 | **Network** | Proxy type (system/manual/none), timeouts, retries. |
 | **Exceptions** | Applications and window classes excluded from hotkeys and mouse mode. |

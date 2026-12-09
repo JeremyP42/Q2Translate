@@ -54,6 +54,7 @@ private:
     bool m_ctrlHeld = false;
     bool m_ctrlClean = false;
     bool m_pendingDouble = false;
+    int m_doubleCtrlIntervalMs = 100;
     quint64 m_lastCtrlRelease = 0;
     bool m_mouseModeEnabled = false;
     bool m_mousePressed = false;

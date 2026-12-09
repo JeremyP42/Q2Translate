@@ -74,6 +74,7 @@
   "HotKeys": {
     "EnableHotKeys": true,
     "DoubleCtrlShowMain": true,
+    "DoubleCtrlIntervalMs": 100,
     "Preset": "default",
     "HotKeyMainWindow": 0,
     "HotKeyPopupWindow": 0,
@@ -234,6 +235,7 @@
   },
   "PinnedLanguages": [
     17,
+    23,
     46
   ],
   "AutoDetection": {

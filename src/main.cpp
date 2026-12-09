@@ -535,6 +535,28 @@ void migrateProxyType(SettingsManager& settings)
     settings.save();
 }
 
+void migrateLanguageFavorites(SettingsManager& settings)
+{
+    if (settings.intValue(QStringLiteral("General.FavoritesRevision"), 0) >= 1)
+        return;
+    QJsonArray pinned = settings.value(QStringLiteral("PinnedLanguages")).toArray();
+    if (!pinned.isEmpty()) {
+        bool hasGerman = false;
+        for (const QJsonValue& value : std::as_const(pinned)) {
+            if (value.toInt() == 23) {
+                hasGerman = true;
+                break;
+            }
+        }
+        if (!hasGerman) {
+            pinned.append(23);
+            settings.setValue(QStringLiteral("PinnedLanguages"), pinned);
+        }
+    }
+    settings.setValue(QStringLiteral("General.FavoritesRevision"), 1);
+    settings.save();
+}
+
 void migrateHotkeyProfile(SettingsManager& settings)
 {
     struct DefaultHotkey {
@@ -670,6 +692,7 @@ int main(int argc, char* argv[])
                                   .arg(settingsError));
         return 1;
     }
+    migrateLanguageFavorites(settings);
     migrateHotkeyProfile(settings);
     migrateConnectorDefaults(settings);
     migrateServiceSwitches(settings);

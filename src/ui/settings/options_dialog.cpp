@@ -2135,8 +2135,26 @@ void OptionsDialog::buildHotkeys(QVBoxLayout* layout)
     auto hotkeyColumns = addTwoColumns(group);
     addCheck(hotkeyColumns.first, QStringLiteral("HotKeys.EnableHotKeys"),
              QStringLiteral("Включить глобальные горячие клавиши"));
-    addCheck(hotkeyColumns.second, QStringLiteral("HotKeys.DoubleCtrlShowMain"),
-             QStringLiteral("Двойной Ctrl переводит выделенный текст"));
+    auto* doubleCtrlRow = new QWidget(this);
+    auto* doubleCtrlLayout = new QHBoxLayout(doubleCtrlRow);
+    doubleCtrlLayout->setContentsMargins(0, 0, 0, 0);
+    doubleCtrlLayout->setSpacing(8);
+    auto* doubleCtrlCheck = new QCheckBox(
+        QStringLiteral("Двойной Ctrl переводит выделенный текст"), doubleCtrlRow);
+    m_fields.append({doubleCtrlCheck, QStringLiteral("HotKeys.DoubleCtrlShowMain"), 0, 1});
+    connect(doubleCtrlCheck, &QCheckBox::toggled, this, &OptionsDialog::updateDependencies);
+    doubleCtrlLayout->addWidget(doubleCtrlCheck);
+    auto* doubleCtrlInterval = new QSpinBox(doubleCtrlRow);
+    doubleCtrlInterval->setRange(30, 1000);
+    doubleCtrlInterval->setSuffix(QStringLiteral(" мс"));
+    doubleCtrlInterval->setMinimumWidth(85);
+    doubleCtrlInterval->setValue(100);
+    doubleCtrlInterval->setToolTip(
+        QStringLiteral("Максимальный интервал между нажатиями Ctrl, мс"));
+    m_fields.append({doubleCtrlInterval, QStringLiteral("HotKeys.DoubleCtrlIntervalMs"), 2, 1});
+    doubleCtrlLayout->addWidget(doubleCtrlInterval);
+    doubleCtrlLayout->addStretch(1);
+    hotkeyColumns.second->addWidget(doubleCtrlRow);
 
     createGroup(layout, QStringLiteral("Профиль клавиш"), &group);
     auto* presetRow = new QWidget(this);
@@ -4830,6 +4848,12 @@ void OptionsDialog::updateDependencies()
                 field.widget->setEnabled(enabled);
         }
     };
+
+    bool doubleCtrl = true;
+    if (auto* check = qobject_cast<QCheckBox*>(
+            fieldWidget(QStringLiteral("HotKeys.DoubleCtrlShowMain"), 0)))
+        doubleCtrl = check->isChecked();
+    setEnabled(QStringLiteral("HotKeys.DoubleCtrlIntervalMs"), doubleCtrl);
 
     bool history = true;
     if (auto* check = qobject_cast<QCheckBox*>(fieldWidget(QStringLiteral("General.EnableHistory"), 0)))
