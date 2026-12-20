@@ -64,6 +64,7 @@ public slots:
     void showAbout();
     void showHistory();
     void showDictionary();
+    void showDictionaryForWord(const QString& word);
     void startOcr();
     void startVoiceInput();
     void showPopup();
@@ -162,6 +163,7 @@ private:
     void showServiceTooltip();
     void hideServiceTooltip();
     void showSourceContextMenu(const QPoint& position);
+    void showTargetContextMenu(const QPoint& position);
     void rebuildWorkspace();
     void applySplitterSizes();
     void scheduleStateSave();

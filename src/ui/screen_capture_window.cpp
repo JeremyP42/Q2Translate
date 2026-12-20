@@ -33,6 +33,7 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <functional>
 #include <memory>
 
@@ -244,6 +245,9 @@ void ScreenCaptureWindow::start()
     // it avoids the fullscreen transition that can swallow the first drag.
     show();
     const auto forceActive = [this] {
+        // Never fight the user once a selection has started or completed.
+        if (m_selecting || !normalizedSelection().isEmpty())
+            return;
 #ifdef Q_OS_WIN
         HWND nativeHandle = reinterpret_cast<HWND>(winId());
         HWND foreground = GetForegroundWindow();
@@ -270,9 +274,9 @@ void ScreenCaptureWindow::start()
         QApplication::setActiveWindow(this);
     };
     forceActive();
-    QTimer::singleShot(30, this, forceActive);
-    QTimer::singleShot(150, this, forceActive);
-    QTimer::singleShot(500, this, forceActive);
+    QTimer::singleShot(30, this, [forceActive] { forceActive(); });
+    QTimer::singleShot(150, this, [forceActive] { forceActive(); });
+    QTimer::singleShot(500, this, [forceActive] { forceActive(); });
     updateToolbar();
     updateStatus();
     update();
@@ -314,6 +318,8 @@ void ScreenCaptureWindow::showEvent(QShowEvent* event)
 {
     QWidget::showEvent(event);
     QTimer::singleShot(0, this, [this] {
+        if (m_selecting || !normalizedSelection().isEmpty())
+            return;
         raise();
         activateWindow();
         setFocus();
@@ -455,8 +461,29 @@ void ScreenCaptureWindow::recognize()
     if (candidates.isEmpty())
         candidates.append(requested.isEmpty() ? QStringLiteral("eng") : requested);
 
+    const bool mixedWordsMode = m_context && m_context->settings
+        && m_context->settings->boolValue(QStringLiteral("Ocr.MixedLanguageWords"), true);
+    if (mixedWordsMode && providerId.contains(QStringLiteral("tesseract"))
+        && m_context->settings) {
+        const QString configured = m_context->settings->stringValue(
+            QStringLiteral("Ocr.OcrLanguage"), QStringLiteral("eng"));
+        const QStringList all = configured.split(QLatin1Char('+'), Qt::SkipEmptyParts);
+        if (all.size() > 1)
+            candidates = all;
+    }
+
     m_resultText.clear();
     updateToolbar();
+
+    if (mixedWordsMode && providerId.contains(QStringLiteral("tesseract"))
+        && candidates.size() > 1) {
+        m_status->setText(QStringLiteral("Распознавание: %1…")
+                              .arg(candidates.join(QStringLiteral("+"))));
+        m_context->translation->ocrRequestAsync(
+            image, providerId, candidates.join(QLatin1Char('+')),
+            [this](const QJsonObject& result) { handleOcrResult(result); });
+        return;
+    }
 
     if (candidates.size() == 1) {
         m_status->setText(QStringLiteral("Распознавание: %1…").arg(candidates.first()));
@@ -471,7 +498,8 @@ void ScreenCaptureWindow::recognize()
     auto bestScore = std::make_shared<double>(-1.0);
     auto lastError = std::make_shared<QString>();
     auto runNext = std::make_shared<std::function<void()>>();
-    *runNext = [this, image, providerId, remaining, best, bestScore, lastError, runNext] {
+    *runNext = [this, image, providerId, remaining, best, bestScore,
+                lastError, runNext] {
         if (remaining->isEmpty()) {
             if (!best->isEmpty()) {
                 handleOcrResult(*best);
@@ -489,7 +517,8 @@ void ScreenCaptureWindow::recognize()
         m_status->setText(QStringLiteral("Распознавание: %1…").arg(language));
         m_context->translation->ocrRequestAsync(
             image, providerId, language,
-            [this, language, best, bestScore, lastError, runNext](const QJsonObject& result) {
+            [this, language, best, bestScore, lastError,
+             runNext](const QJsonObject& result) {
                 const QString error = result.value(QStringLiteral("error")).toString();
                 if (!error.isEmpty()) {
                     *lastError = error;

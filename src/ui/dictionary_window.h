@@ -20,6 +20,7 @@ class DictionaryWindow : public QDialog
 
 public:
     explicit DictionaryWindow(AppContext* context, QWidget* parent = nullptr);
+    void setInitialWord(const QString& word);
 
 private:
     void buildUi();
@@ -36,6 +37,7 @@ private:
     AppContext* m_context = nullptr;
     QLineEdit* m_query = nullptr;
     QComboBox* m_historyCombo = nullptr;
+    QLabel* m_historyLabel = nullptr;
     QListWidget* m_languageList = nullptr;
     QListWidget* m_onlineList = nullptr;
     QTabWidget* m_tabs = nullptr;

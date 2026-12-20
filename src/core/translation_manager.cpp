@@ -4,6 +4,7 @@
 #include "language_catalog.h"
 #include "language_router.h"
 #include "settings_manager.h"
+#include "ocr_mixed.h"
 #include "services/plugin_manager.h"
 
 #include <QBuffer>
@@ -303,7 +304,58 @@ void TranslationManager::ocrRequestAsync(const QImage& image, const QString& pro
     if (psm > 0)
         params.insert(QStringLiteral("psm"), psm);
 
-    provider->executeAsync(QStringLiteral("ocr"), params, finish);
+    QStringList mixedCandidates;
+    if (m_settings
+        && m_settings->boolValue(QStringLiteral("Ocr.MixedLanguageWords"), true)
+        && id.contains(QStringLiteral("tesseract"))) {
+        if (ocrLanguage.contains(QLatin1Char('+'))) {
+            mixedCandidates = ocrLanguage.split(QLatin1Char('+'), Qt::SkipEmptyParts);
+        } else {
+            const QStringList configured = m_settings->stringValue(
+                QStringLiteral("Ocr.OcrLanguage"), QStringLiteral("eng"))
+                .split(QLatin1Char('+'), Qt::SkipEmptyParts);
+            if (configured.size() > 1)
+                mixedCandidates = configured;
+        }
+    }
+
+    if (mixedCandidates.size() <= 1) {
+        provider->executeAsync(QStringLiteral("ocr"), params, finish);
+        return;
+    }
+
+    auto results = std::make_shared<QList<QPair<QString, QJsonObject>>>();
+    auto remaining = std::make_shared<int>(mixedCandidates.size());
+    auto lastError = std::make_shared<QString>();
+    for (const QString& candidate : std::as_const(mixedCandidates)) {
+        QJsonObject candidateParams = params;
+        candidateParams.insert(QStringLiteral("lang"), candidate);
+        candidateParams.insert(QStringLiteral("language"), candidate);
+        provider->executeAsync(
+            QStringLiteral("ocr"), candidateParams,
+            [finish, results, remaining, lastError, candidate](const QJsonObject& result) {
+                const QString error = result.value(QStringLiteral("error")).toString();
+                if (!error.isEmpty()) {
+                    *lastError = error;
+                } else {
+                    results->append(qMakePair(candidate, result));
+                }
+                if (--(*remaining) > 0)
+                    return;
+                if (results->isEmpty()) {
+                    finish(errorObject(lastError->isEmpty()
+                                           ? QStringLiteral("Не удалось распознать текст")
+                                           : *lastError));
+                    return;
+                }
+                QJsonObject merged;
+                if (results->size() > 1)
+                    merged = mergeMixedLanguageResults(*results);
+                if (merged.value(QStringLiteral("text")).toString().trimmed().isEmpty())
+                    merged = results->first().second;
+                finish(merged);
+            });
+    }
 }
 
 QList<PluginManifest> TranslationManager::translationServices() const

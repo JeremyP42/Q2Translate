@@ -143,6 +143,8 @@ The connector settings dialog is opened from **Settings → Connectors → card*
 
 ![OCR languages](images/ocr-languages.png)
 
+**Recognize mixed languages word by word** (OCR settings, on by default) makes Tesseract OCR run every configured language and merge words by position and confidence, allowing mixed-language lines. It applies to screenshots, images, PDF/DJVU scans and hybrid passes.
+
 The OCR engine and translation connector are chosen per file group - screenshots, images, PDF, DJVU - with no "same as general" option. Defaults: screenshots, PDF and DJVU use Tesseract; images use PaddleOCR, with hybrid Paddle+Tesseract available for images. The OCR language manager downloads and removes Tesseract language data. For screenshot capture the language dropdown has **Auto**: with several configured OCR languages, Tesseract runs each candidate and keeps the highest-confidence result.
 
 | Control | Purpose |

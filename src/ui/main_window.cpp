@@ -413,7 +413,13 @@ MainWindow::MainWindow(AppContext* context, QWidget* parent)
         connect(m_context->history, &HistoryManager::changed, this, &MainWindow::onHistoryChanged);
 }
 
-MainWindow::~MainWindow() = default;
+MainWindow::~MainWindow()
+{
+    if (m_capture) {
+        delete m_capture;
+        m_capture = nullptr;
+    }
+}
 
 void MainWindow::buildUi()
 {
@@ -647,6 +653,9 @@ QWidget* MainWindow::buildTargetRow()
     m_targetEdit->installEventFilter(this);
     m_sourceEdit->viewport()->installEventFilter(this);
     m_targetEdit->viewport()->installEventFilter(this);
+    m_targetEdit->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_targetEdit, &QTextEdit::customContextMenuRequested,
+            this, &MainWindow::showTargetContextMenu);
     connect(m_sourceEdit, &QTextEdit::textChanged, this, &MainWindow::cleanupImages);
     connect(m_targetEdit, &QTextEdit::textChanged, this, &MainWindow::cleanupImages);
 
@@ -1788,13 +1797,50 @@ void MainWindow::applyServicesStyle()
     }
     updateBottomRowCorners();
 }
+static QString dictionaryWordAt(QTextEdit* edit, const QPoint& position)
+{
+    if (!edit)
+        return QString();
+    QTextCursor selection = edit->textCursor();
+    if (selection.hasSelection()) {
+        const QString selected = selection.selectedText().trimmed();
+        if (!selected.isEmpty())
+            return selected.simplified();
+    }
+    const QTextCursor cursor = edit->cursorForPosition(position);
+    const QString text = cursor.block().text();
+    const auto isWordCharacter = [](QChar character) {
+        return character.isLetter() || character.isMark()
+            || character == QLatin1Char('\'') || character == QChar(0x2019)
+            || character == QLatin1Char('-');
+    };
+    int start = cursor.positionInBlock();
+    int end = start;
+    while (start > 0 && isWordCharacter(text.at(start - 1)))
+        --start;
+    while (end < text.size() && isWordCharacter(text.at(end)))
+        ++end;
+    while (start < end && !text.at(start).isLetter())
+        ++start;
+    while (end > start && !text.at(end - 1).isLetter())
+        --end;
+    return text.mid(start, end - start);
+}
+
 void MainWindow::showSourceContextMenu(const QPoint& position)
 {
     if (!m_sourceEdit || !m_spellHighlighter) {
         if (m_sourceEdit) {
-            std::unique_ptr<QMenu> menu(m_sourceEdit->createStandardContextMenu());
-            if (menu)
-                menu->exec(m_sourceEdit->viewport()->mapToGlobal(position));
+            std::unique_ptr<QMenu> standard(m_sourceEdit->createStandardContextMenu());
+            if (standard) {
+                const QString dictionaryWord = dictionaryWordAt(m_sourceEdit, position);
+                standard->addSeparator();
+                QAction* dictionary = standard->addAction(Localization::tr(QStringLiteral("Dictionary")));
+                dictionary->setEnabled(!dictionaryWord.isEmpty());
+                connect(dictionary, &QAction::triggered, this,
+                        [this, dictionaryWord] { showDictionaryForWord(dictionaryWord); });
+                standard->exec(m_sourceEdit->viewport()->mapToGlobal(position));
+            }
         }
         return;
     }
@@ -1848,12 +1894,38 @@ void MainWindow::showSourceContextMenu(const QPoint& position)
         menu.addSeparator();
     }
 
+    const QString dictionaryWord = dictionaryWordAt(m_sourceEdit, position);
+    QAction* dictionary = menu.addAction(Localization::tr(QStringLiteral("Dictionary")));
+    dictionary->setEnabled(!dictionaryWord.isEmpty());
+    connect(dictionary, &QAction::triggered, this,
+            [this, dictionaryWord] { showDictionaryForWord(dictionaryWord); });
+    menu.addSeparator();
+
     std::unique_ptr<QMenu> standard(m_sourceEdit->createStandardContextMenu());
     if (standard) {
         for (QAction* action : standard->actions())
             menu.addAction(action);
     }
     menu.exec(m_sourceEdit->viewport()->mapToGlobal(position));
+}
+
+void MainWindow::showTargetContextMenu(const QPoint& position)
+{
+    if (!m_targetEdit)
+        return;
+    QMenu menu(m_targetEdit);
+    std::unique_ptr<QMenu> standard(m_targetEdit->createStandardContextMenu());
+    if (standard) {
+        for (QAction* action : standard->actions())
+            menu.addAction(action);
+    }
+    menu.addSeparator();
+    const QString dictionaryWord = dictionaryWordAt(m_targetEdit, position);
+    QAction* dictionary = menu.addAction(Localization::tr(QStringLiteral("Dictionary")));
+    dictionary->setEnabled(!dictionaryWord.isEmpty());
+    connect(dictionary, &QAction::triggered, this,
+            [this, dictionaryWord] { showDictionaryForWord(dictionaryWord); });
+    menu.exec(m_targetEdit->viewport()->mapToGlobal(position));
 }
 
 void MainWindow::showServiceTooltip()
@@ -2579,9 +2651,16 @@ bool MainWindow::hasDictionaryConnector() const
 
 void MainWindow::showDictionary()
 {
+    showDictionaryForWord(QString());
+}
+
+void MainWindow::showDictionaryForWord(const QString& word)
+{
     if (!m_context)
         return;
     DictionaryWindow dialog(m_context, this);
+    if (!word.trimmed().isEmpty())
+        dialog.setInitialWord(word);
     dialog.exec();
 }
 
@@ -2600,7 +2679,7 @@ void MainWindow::startOcr()
         return;
     }
     if (!m_capture) {
-        m_capture = new ScreenCaptureWindow(m_context, this);
+        m_capture = new ScreenCaptureWindow(m_context, nullptr);
         connect(m_capture, &ScreenCaptureWindow::textRecognized,
                 this, &MainWindow::onTextRecognized);
     }

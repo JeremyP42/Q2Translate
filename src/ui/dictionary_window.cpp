@@ -30,6 +30,7 @@
 #include <QTextBrowser>
 #include <QTabWidget>
 #include <QTextCursor>
+#include <QTimer>
 #include <QVBoxLayout>
 
 DictionaryWindow::DictionaryWindow(AppContext* context, QWidget* parent)
@@ -41,6 +42,16 @@ DictionaryWindow::DictionaryWindow(AppContext* context, QWidget* parent)
     buildUi();
     refreshDictionaries();
     refreshHistory();
+}
+
+void DictionaryWindow::setInitialWord(const QString& word)
+{
+    const QString value = word.trimmed();
+    if (!m_query || value.isEmpty())
+        return;
+    m_query->setText(value);
+    m_query->setFocus();
+    QTimer::singleShot(0, this, &DictionaryWindow::performSearch);
 }
 
 void DictionaryWindow::buildUi()
@@ -62,10 +73,16 @@ void DictionaryWindow::buildUi()
     m_exact = new QCheckBox(QStringLiteral("Точное совпадение"), this);
     searchRow->addWidget(m_exact);
     searchRow->addStretch(1);
-    searchRow->addWidget(new QLabel(QStringLiteral("История:"), this));
+    m_historyLabel = new QLabel(QStringLiteral("История:"), this);
+    searchRow->addWidget(m_historyLabel);
     m_historyCombo = new DownComboBox(this);
     m_historyCombo->setMinimumWidth(180);
     searchRow->addWidget(m_historyCombo);
+    const bool historyEnabled = m_context && m_context->settings
+        && m_context->settings->boolValue(
+            QStringLiteral("General.EnableDictionaryHistory"), false);
+    m_historyLabel->setVisible(historyEnabled);
+    m_historyCombo->setVisible(historyEnabled);
     root->addLayout(searchRow);
 
     auto* body = new QHBoxLayout;
@@ -228,8 +245,13 @@ void DictionaryWindow::performSearch()
     if (word.isEmpty())
         return;
 
-    m_context->dictionary->addHistory(word);
-    refreshHistory();
+    const bool historyEnabled = m_context && m_context->settings
+        && m_context->settings->boolValue(
+            QStringLiteral("General.EnableDictionaryHistory"), false);
+    if (historyEnabled) {
+        m_context->dictionary->addHistory(word);
+        refreshHistory();
+    }
     rebuildTabs();
 
     QStringList ids;

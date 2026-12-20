@@ -17,6 +17,7 @@
     "ClearOnDragDrop": false,
     "ClearHistoryOnExit": false,
     "EnableHistory": false,
+    "EnableDictionaryHistory": false,
     "MinimizeAction": "taskbar",
     "MainWindowStartupAction": 2,
     "MainWindowShowOnLoad": false,
@@ -223,6 +224,7 @@
   },
   "Ocr": {
     "OcrLanguage": "eng+rus",
+    "MixedLanguageWords": true,
     "DocumentDpi": 0,
     "SaveImagePath": "",
     "SaveTranslatedImage": false,

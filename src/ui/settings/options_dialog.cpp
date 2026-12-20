@@ -965,6 +965,8 @@ void OptionsDialog::buildGeneral(QVBoxLayout* layout)
     createGroup(layout, QStringLiteral("История"), &group);
     addCheck(group, QStringLiteral("General.EnableHistory"),
              QStringLiteral("Включить историю переводов"));
+    addCheck(group, QStringLiteral("General.EnableDictionaryHistory"),
+             QStringLiteral("Включить историю словаря"));
     auto historyColumns = addTwoColumns(group);
     addCheck(historyColumns.first, QStringLiteral("General.ClearHistoryOnExit"),
              QStringLiteral("Очищать историю при выходе"));
@@ -1475,6 +1477,13 @@ void OptionsDialog::buildServices(QVBoxLayout* layout)
     addHint(imageOptions, QStringLiteral(
         "Снятая галочка удаляет файл, как только из полей исчезает плейсхолдер."));
     providersGrid->addWidget(imageOptionsHost, 10, 0, 1, 5);
+    auto* mixedCheck = new QCheckBox(
+        QStringLiteral("Распознавать смешанные языки пословно"), providersHost);
+    mixedCheck->setToolTip(QStringLiteral(
+        "Для OCR: слова в одной строке могут быть на разных языках. "
+        "Кадр распознаётся каждым выбранным языком, результаты объединяются по словам."));
+    m_fields.append({mixedCheck, QStringLiteral("Ocr.MixedLanguageWords"), 0, 1});
+    providersGrid->addWidget(mixedCheck, 11, 0, 1, 5);
 
     // OCR engine per file type: empty means "same as the general OCR field".
     QList<QPair<QString, QVariant>> ocrTypeOptions = ocrOptions;
